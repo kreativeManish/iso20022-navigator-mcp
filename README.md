@@ -12,7 +12,7 @@ Built by [Manish Patel](https://www.linkedin.com/in/kreativemanish) · Financial
 
 **Endpoint:** `https://mcp.isonavigator.io/iso20022` (Streamable HTTP, open access)
 
-[Documentation](https://www.isonavigator.io/iso20022/mcp.html) · [Privacy](https://www.isonavigator.io/iso20022/mcp-privacy.html) · Support: i22navigatorapp@gmail.com
+[Documentation](https://www.isonavigator.io/iso20022/mcp.html) · [Privacy](https://www.isonavigator.io/iso20022/mcp-privacy.html) · Support: isonavigator.contact@gmail.com
 
 ## Tools
 
@@ -100,6 +100,8 @@ All tools are read-only.
 Some assistants answer from general knowledge unless asked to use a tool, a choice made by the assistant. Adding the following line to a Project's instructions helps the assistant use the tools where they apply:
 
 > For any question about ISO 20022 bank transaction codes, messages, their legacy equivalents (SWIFT MT, NACHA), which payment schemes use a message, what an external code set or code means, or which code sets a message uses, call the ISO Navigator connector first and answer from its data.
+
+Assistants that support skills can also load the ready-made skill in [`SKILL.md`](SKILL.md). It describes when to use each of the four tools, how to present the results and how to connect the server. Install it next to the connector: in Claude Code, place `SKILL.md` in a folder named `iso20022-navigator` under `~/.claude/skills/`; in Claude (web and desktop), upload a ZIP of that folder from the Skills settings.
 
 Other assistants may behave differently. If an answer comes without a tool call, ask again with "according to the ISO Navigator".
 

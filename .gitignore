@@ -15,3 +15,6 @@ try_tool_output.txt
 
 # Local manual test harness (not published)
 try_tool.py
+
+# Packaged skill (build artifact)
+SKILL.zip
