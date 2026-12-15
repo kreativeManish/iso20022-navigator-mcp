@@ -140,6 +140,13 @@ MAPPINGS_ONLY_NOTE = ("This tool returns mappings only. It has no information ab
                       "structure, elements or rules; do not attribute any such description to this source.")
 
 
+# Added to ISO-message responses that list schemes. The same wording is shown in the
+# ISO 20022 Navigator's Standards Map sidebar, so change both together.
+MESSAGE_VERSIONS_NOTE = ("Message versions: The Navigator shows the latest ISO 20022 version of each message. "
+                         "Payment schemes may use older versions, so check your scheme's own usage guidelines "
+                         "before building to it.")
+
+
 def _query(sql: str, params: dict) -> list[dict]:
     return query("iso20022_legacy_and_scheme_mappings", sql, params)
 
@@ -247,6 +254,8 @@ def find_mappings(
         if rows and std is None:
             notes.append(COMPACT_LIST_NOTE)
         notes.append(MAPPINGS_ONLY_NOTE)
+        if schemes:
+            notes.append(MESSAGE_VERSIONS_NOTE)
 
     # Explicit, explained not-found [3.5][7.1]
     if not rows:
