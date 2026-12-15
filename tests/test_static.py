@@ -161,6 +161,42 @@ def test_iso_response_says_mappings_only(monkeypatch):
     assert mappings.MAPPINGS_ONLY_NOTE not in legacy.structured_content.get("notes", [])
 
 
+def test_message_versions_note_when_schemes_returned(monkeypatch):
+    """The versions note rides along with scheme lists, compact or named."""
+    monkeypatch.setattr(shared, "fetch_all", _fake_db({mappings.SQL_BY_ISO: [_iso_row("SEPA", "Long.")]}))
+    [full] = support.call_tool({"message": "pacs.008"})
+    [named] = support.call_tool({"message": "pacs.008", "standard": "SEPA"})
+    assert mappings.MESSAGE_VERSIONS_NOTE in full.structured_content["notes"]
+    assert mappings.MESSAGE_VERSIONS_NOTE in named.structured_content["notes"]
+
+
+def test_message_versions_note_text():
+    assert mappings.MESSAGE_VERSIONS_NOTE == (
+        "Message versions: The Navigator shows the latest ISO 20022 version of each message. "
+        "Payment schemes may use older versions, so check your scheme's own usage guidelines "
+        "before building to it.")
+
+
+def test_message_versions_note_absent_without_schemes(monkeypatch):
+    """Not for legacy lookups, not-found responses, or ISO responses with no scheme entries."""
+    legacy_row = dict(_iso_row("SWIFT_MT", None), ref_id="103", mapping_type="EQUIVALENT")
+    monkeypatch.setattr(shared, "fetch_all", _fake_db({mappings.SQL_BY_LEGACY: [legacy_row]}))
+    [legacy] = support.call_tool({"message": "MT103"})
+    assert legacy.structured_content["found"]
+    assert mappings.MESSAGE_VERSIONS_NOTE not in legacy.structured_content.get("notes", [])
+
+    iso_equivalent = dict(_iso_row("SWIFT_MT", None), mapping_type="EQUIVALENT")
+    monkeypatch.setattr(shared, "fetch_all", _fake_db({mappings.SQL_BY_ISO: [iso_equivalent]}))
+    [no_schemes] = support.call_tool({"message": "pacs.008"})
+    assert no_schemes.structured_content["found"] and not no_schemes.structured_content.get("used_by_schemes")
+    assert mappings.MESSAGE_VERSIONS_NOTE not in no_schemes.structured_content["notes"]
+
+    monkeypatch.setattr(shared, "fetch_all", _fake_db({}))
+    [missing] = support.call_tool({"message": "pacs.999"})
+    assert not missing.structured_content["found"]
+    assert mappings.MESSAGE_VERSIONS_NOTE not in missing.structured_content["notes"]
+
+
 def test_retired_message_note_leads_with_fact(monkeypatch):
     """[7.3] A retired message is described as recognised but retired, not as unknown."""
     monkeypatch.setattr(shared, "fetch_all", _fake_db({
