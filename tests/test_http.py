@@ -22,7 +22,7 @@ def base_url():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    app = support.server.mcp.streamable_http_app(**support.server.HTTP_OPTIONS)
+    app = support.server.http_app(**support.server.HTTP_OPTIONS)
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=srv.run, daemon=True)
     thread.start()
