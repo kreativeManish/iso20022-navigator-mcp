@@ -13,6 +13,8 @@ Settings (environment variables):
   RATE_LIMIT_LOOKUP_PER_MINUTE   calls per minute across all callers, lookup tools (default 600)
   MAX_CONCURRENT_REQUESTS        simultaneous HTTP requests before 503 (default 20)
   MAX_REQUEST_BYTES              largest accepted request body (default 65536)
+  INTERNAL_IPS                   optional: addresses or networks (comma-separated) of the developer's own network;
+                                 calls from them get "internal": true in the log line (the address is not logged)
 """
 import json
 import logging
@@ -31,6 +33,7 @@ import mappings
 import message_details
 from calls import guarded
 from db import pool
+from internal import InternalCallerMiddleware
 
 
 class JsonFormatter(logging.Formatter):
@@ -135,12 +138,19 @@ HTTP_OPTIONS = dict(
 )
 
 
+def http_app(**options):
+    """The HTTP app as deployed, with the internal-caller flag. Shared by the server and the tests."""
+    app = mcp.streamable_http_app(**options)
+    app.add_middleware(InternalCallerMiddleware)
+    return app
+
+
 if __name__ == "__main__":
     if os.environ.get("MCP_TRANSPORT", "stdio") == "http":
         import uvicorn
         host = os.environ.get("HOST", "127.0.0.1")
         uvicorn.run(
-            mcp.streamable_http_app(host=host, **HTTP_OPTIONS),
+            http_app(host=host, **HTTP_OPTIONS),
             host=host,
             port=int(os.environ.get("PORT", "8000")),
             limit_concurrency=int(os.environ.get("MAX_CONCURRENT_REQUESTS", "20")),   # 503 above this

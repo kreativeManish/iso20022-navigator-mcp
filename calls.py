@@ -4,7 +4,8 @@ calls.py — what happens around every tool call: rate limit, then a log line.
 Every tool is registered through guarded(), which:
   1. enforces its rate-limit tier before any work is done [5.1];
   2. writes one log line per call (JSON, see server.py): tool, outcome, duration, response size,
-     and only the inputs the tool declares safe to log.
+     and only the inputs the tool declares safe to log. A call from the developer's own network also
+     carries "internal": true (see internal.py); no address is ever logged.
 
 Inputs not declared in log_inputs are never logged. Free-text inputs must not be
 declared: callers may paste personal data into them.
@@ -16,6 +17,8 @@ import threading
 import time
 
 from mcp.server.mcpserver.exceptions import ToolError
+
+from internal import internal_call
 
 log = logging.getLogger("iso20022_mcp.calls")
 
@@ -71,6 +74,8 @@ def guarded(tool_name: str, tier: str, log_inputs: tuple[str, ...] = ()):
         def wrapper(**kwargs):
             entry = {"tool": tool_name,
                      "inputs": {k: kwargs[k] for k in log_inputs if kwargs.get(k) is not None}}
+            if internal_call.get():
+                entry["internal"] = True       # the developer's own network [see internal.py]; no address is logged
             wait = LIMITERS[tier].acquire()
             if wait:
                 log.warning("tool call", extra={"fields": entry | {"outcome": "rate_limited"}})
