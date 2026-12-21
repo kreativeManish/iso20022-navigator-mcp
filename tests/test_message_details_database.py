@@ -134,7 +134,9 @@ def test_structure_and_code_set_counts_match_the_tables(sample):
                                      "AND variant = 1 AND depth < 2 GROUP BY depth", (message_id,))), message_id
         else:
             assert "structure" not in b, message_id
-        [c] = rows("SELECT count(*) AS n FROM i22_codeset_message WHERE message_id = %s AND variant = 1",
+        [c] = rows("SELECT count(*) AS n FROM i22_codeset_message cm JOIN i22_codeset cs ON cs.concept = cm.concept "
+                   "WHERE cm.message_id = %s AND cm.variant = 1 AND cs.deactivated_in IS NULL "
+                   "AND EXISTS (SELECT 1 FROM i22_code_value v WHERE v.concept = cm.concept AND v.deactivated_in IS NULL)",
                    (message_id,))
         assert b["code_set_count"] == c["n"], message_id
         if c["n"]:
@@ -209,3 +211,11 @@ def test_calls_are_fast():
         ask(message_id)
         elapsed = time.monotonic() - start
         assert elapsed < MAX_SECONDS, f"{message_id}: {elapsed:.2f}s"
+
+
+def test_code_set_count_leaves_out_empty_code_sets():
+    """Same totals as the Navigator's guide pages (empty code sets such as FinancialInstitutionIdentification are not counted)."""
+    expected = {"pacs.008": 19, "pacs.009": 18, "pacs.004": 20, "pacs.002": 21,
+                "camt.056": 18, "pain.001": 18, "pain.002": 21, "camt.054": 27}
+    for message_id, result in zip(expected, ask(*expected), strict=True):
+        assert body(result)["code_set_count"] == expected[message_id], message_id

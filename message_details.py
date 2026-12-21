@@ -123,10 +123,14 @@ ORDER  BY depth
 """
 
 # The junction table has no versioning columns; its primary key (concept, message_id, variant) makes this a code set count.
+# Same rule as the Navigator and iso20022_code_sets: current code sets with at least one current value (empty ones are not counted).
 SQL_CODESETS = """
 SELECT count(*) AS n
-FROM   i22_codeset_message
-WHERE  message_id = %(m)s AND variant = 1
+FROM   i22_codeset_message cm
+JOIN   i22_codeset cs ON cs.concept = cm.concept
+WHERE  cm.message_id = %(m)s AND cm.variant = 1
+AND    cs.deactivated_in IS NULL
+AND    EXISTS (SELECT 1 FROM i22_code_value v WHERE v.concept = cm.concept AND v.deactivated_in IS NULL)
 """
 
 # Held messages in the same business area, nearest number first.

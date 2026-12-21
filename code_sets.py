@@ -155,6 +155,8 @@ WHERE  concept = %(c)s
 GROUP  BY message_id
 ORDER  BY message_id COLLATE "C"
 """
+# A message's code sets: the same rule as the Navigator (get_codesets_for_message): a code set counts only if it is
+# current and has at least one current value. Empty code sets stay in the database and in a lookup by name.
 SQL_MESSAGE_SETS = """
 SELECT cm.concept,
        cs.group_name AS navigator_group,
@@ -163,6 +165,8 @@ SELECT cm.concept,
 FROM   i22_codeset_message cm
 JOIN   i22_codeset cs ON cs.concept = cm.concept
 WHERE  cm.message_id = %(iso)s AND cm.variant = 1
+AND    cs.deactivated_in IS NULL
+AND    EXISTS (SELECT 1 FROM i22_code_value v WHERE v.concept = cm.concept AND v.deactivated_in IS NULL)
 ORDER  BY cm.concept COLLATE "C"
 """
 SQL_CODE_MATCHES = """

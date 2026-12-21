@@ -59,6 +59,8 @@ def dataset() -> dict:
             "NoDescription": {"codeset_name": None, "group_name": None, "description": None,
                               "deactivated_in": None},
             "BankTransactionFamily": _set("BankTransactionFamily", group="Clearing & Settlement"),
+            "EmptySet": _set("EmptySet", group="Party & Identity"),             # no values at all
+            "RetiredValuesOnly": _set("RetiredValuesOnly"),                      # only deactivated values
         },
         "values": {
             "BalanceType": balance,
@@ -71,6 +73,9 @@ def dataset() -> dict:
             "NoDescription": _values("N", 2),
             "BankTransactionFamily": [{"code": "OTHR", "code_name": "Other", "description": "BTC other.",
                                        "deactivated_in": None}],
+            "EmptySet": [],
+            "RetiredValuesOnly": [{"code": "OLD1", "code_name": "Old", "description": "Retired.",
+                                   "deactivated_in": "4Q2025"}],
         },
         "set_messages": {
             "BalanceType": ["camt.053", "camt.052", "camt.053"],      # duplicates across variants collapse
@@ -80,7 +85,7 @@ def dataset() -> dict:
             "Squeezed": [f"msg{i:03d}.001" for i in range(800)],
         },
         "message_sets": {
-            "camt.053": ["BalanceType", "BankTransactionFamily"],
+            "camt.053": ["BalanceType", "BankTransactionFamily", "EmptySet", "RetiredValuesOnly"],
             "fxtr.014": [],
             "tsin.004": [],
             "pacs.008": [],
@@ -132,8 +137,10 @@ class FakeDatabase:
         if sql == code_sets.SQL_SET_MESSAGES:
             return [{"message_id": m} for m in sorted(set(self.d["set_messages"].get(params["c"], [])))]
         if sql == code_sets.SQL_MESSAGE_SETS:
+            # Same rule as the SQL: a code set counts only if it is current and has a current value.
             return [{"concept": c, "navigator_group": self.d["sets"][c]["group_name"], "code_count": self._active(c)}
-                    for c in sorted(self.d["message_sets"].get(params["iso"], []))]
+                    for c in sorted(self.d["message_sets"].get(params["iso"], []))
+                    if self._active(c) > 0 and self.d["sets"][c]["deactivated_in"] is None]
         if sql == mappings.SQL_ISO_EXISTS:
             info = self.d["message_info"].get(params["iso"])
             return [{"message_name": info[0], "deactivated_in": info[1]}] if info else []
@@ -385,6 +392,21 @@ def test_message_lists_code_sets_with_counts(db):
     assert header == "concept|navigator_group|code_count"
     assert rows == ["BalanceType|Account & Balance|3", "BankTransactionFamily|Clearing & Settlement|1"]
     assert body["page"]["complete"] is True
+
+
+def test_code_sets_without_current_values_are_not_listed_or_counted(db):
+    """A code set with no values, or only deactivated ones, is left out of a message's list and its total."""
+    body = ask("camt.053")
+    _, rows = rows_of(body["code_sets"])
+    assert not any(r.startswith(("EmptySet|", "RetiredValuesOnly|")) for r in rows)
+    assert body["page"]["total"] == len(rows) == 2
+
+
+def test_empty_code_set_is_still_found_by_name(db):
+    """Only the message lists drop empty code sets; a lookup by name still returns them, with 0 values."""
+    body = ask("EmptySet")
+    assert body["found"] is True and body["input_kind"] == "code_set"
+    assert body["code_set"]["active_values"] == 0
 
 
 def test_message_notes_cover_btc_group_and_scope(db):

@@ -87,7 +87,7 @@ Do not use them for: ISO 20022 XML validation, generating or parsing message ins
 ## Limits
 
 - Only the **latest message version** is held. Retired and deactivated items are returned with a flag.
-- Payment schemes covered: SWIFT MT, SEPA, CIPS, NACHA / ACH, AFT, Lynx, RTR, CHAPS, Elixir, iDEAL, SIC, Bankgirot, NPP, MEPS+, RENTAS and BAHTNET. Schemes such as T2, FedNow and Fedwire have no recorded mappings, so say the data does not cover them.
+- The Navigator records 16 standards: 13 payment schemes and 3 legacy standards (SWIFT MT, NACHA / ACH and CHAPS). It is a selection, not all of them. Standards covered: SWIFT MT, SEPA, CIPS, NACHA / ACH, AFT, Lynx, RTR, CHAPS, Elixir, iDEAL, SIC, Bankgirot, NPP, MEPS+, RENTAS and BAHTNET. Schemes such as T2, FedNow and Fedwire have no recorded mappings, so say the data does not cover them.
 - The data baseline is a quarter (for example `4Q2025`) and marks when the data was loaded, not an ISO publication date. Do not treat migration dates as authoritative.
 - All tools are read-only. The server has a shared rate limit of 600 calls per minute; if it is reached, the response says how long to wait.
 
