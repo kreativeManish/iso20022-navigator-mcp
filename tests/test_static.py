@@ -247,3 +247,15 @@ def test_named_scheme_keeps_description(monkeypatch):
     body = result.structured_content
     assert body["used_by_schemes"][0]["description"] == "Long SEPA description."
     assert mappings.COMPACT_LIST_NOTE not in body.get("notes", [])
+
+
+def test_scope_says_16_standards_not_16_schemes(monkeypatch):
+    """The provenance scope separates the 13 payment schemes from the 3 legacy standards."""
+    monkeypatch.setattr(shared, "fetch_all", _fake_db({
+        mappings.SQL_BY_ISO: [_iso_row("SEPA", "Long SEPA description.")],
+    }))
+    [result] = support.call_tool({"message": "pacs.008"})
+    scope = result.structured_content["provenance"]["scope"]
+    assert ("Standards covered are the 16 recorded in the Navigator: 13 payment schemes and 3 legacy standards "
+            "(SWIFT MT, NACHA, CHAPS). This is a selection, not all of the world's payment schemes.") in scope
+    assert "Schemes covered are the 16" not in scope

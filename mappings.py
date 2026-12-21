@@ -47,7 +47,8 @@ class Mapping(BaseModel):
 
 
 MAPPINGS_SCOPE = ("Message-level mappings only (not field-level). ISO 20022 messages at their latest version only. "
-                  "Schemes covered are the 16 recorded in the Navigator, a selection of the world's payment schemes.")
+                  "Standards covered are the 16 recorded in the Navigator: 13 payment schemes and 3 legacy standards (SWIFT MT, NACHA, CHAPS). "
+                  "This is a selection, not all of the world's payment schemes.")
 
 
 class MappingResult(BaseModel):

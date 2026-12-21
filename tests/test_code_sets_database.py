@@ -30,6 +30,11 @@ MAX_SECONDS = 3.0              # [5.3] per call, after a warm-up call
 TOP_MESSAGES = 50              # messages with the most code sets
 TOP_CODES = 20                 # codes found in the most code sets
 BTC = [c.lower() for c in code_sets.BTC_CONCEPTS]
+# A message's code sets are the current ones with at least one current value (as in the Navigator).
+NON_EMPTY = "AND EXISTS (SELECT 1 FROM i22_code_value v WHERE v.concept = cm.concept AND v.deactivated_in IS NULL) "
+# Messages whose code set totals were checked by hand against the Navigator's guide pages: message -> total.
+GUIDE_TOTALS = {"pacs.008": 19, "pacs.009": 18, "pacs.004": 20, "pacs.002": 21,
+                "camt.056": 18, "pain.001": 18, "pain.002": 21, "camt.054": 27}
 MESSAGE_PATTERN = re.compile(r"^[A-Za-z0-9 .\-/()_]+$")
 
 # [1.6] Attack strings that pass the input patterns and so reach the SQL layer.
@@ -189,11 +194,13 @@ def test_used_in_messages_matches_the_database(code_set_pages):
 
 def test_messages_with_the_most_code_sets_within_budget(request):
     top = support.db.fetch_all(
-        "SELECT message_id FROM i22_codeset_message WHERE variant = 1 "
-        "GROUP BY message_id ORDER BY count(*) DESC, message_id LIMIT %s", (TOP_MESSAGES,))
+        "SELECT cm.message_id FROM i22_codeset_message cm JOIN i22_codeset cs ON cs.concept = cm.concept "
+        "WHERE cm.variant = 1 AND cs.deactivated_in IS NULL " + NON_EMPTY +
+        " GROUP BY cm.message_id ORDER BY count(*) DESC, cm.message_id LIMIT %s", (TOP_MESSAGES,))
     ids = [r["message_id"] for r in top]
     expected = {r["message_id"]: r["n"] for r in support.db.fetch_all(
-        "SELECT message_id, count(*) AS n FROM i22_codeset_message WHERE variant = 1 GROUP BY message_id")}
+        "SELECT cm.message_id, count(*) AS n FROM i22_codeset_message cm JOIN i22_codeset cs ON cs.concept = cm.concept "
+        "WHERE cm.variant = 1 AND cs.deactivated_in IS NULL " + NON_EMPTY + " GROUP BY cm.message_id")}
     with Progress(request, f"Fetching the {len(ids)} messages with the most code sets:") as tick:
         results = walk_all([{"message": m} for m in ids], tick)
     for message_id, pages in zip(ids, results, strict=True):
@@ -289,3 +296,16 @@ def test_calls_are_fast():
         ask(message)
         elapsed = time.monotonic() - start
         assert elapsed < MAX_SECONDS, f"{message}: {elapsed:.2f}s"
+
+
+def test_empty_code_sets_are_left_out_of_message_lists_but_found_by_name():
+    """FinancialInstitutionIdentification has no values: it is in no message list or total, yet a lookup by name works."""
+    messages = list(GUIDE_TOTALS)
+    results = support.call_tool(*[{"message": m} for m in messages], tool=TOOL)
+    for message_id, result in zip(messages, results, strict=True):
+        body = result.structured_content
+        assert body["page"]["total"] == GUIDE_TOTALS[message_id], message_id
+        assert "FinancialInstitutionIdentification|" not in body["code_sets"], message_id
+    [direct] = support.call_tool({"message": "FinancialInstitutionIdentification"}, tool=TOOL)
+    body = direct.structured_content
+    assert body["found"] is True and body["input_kind"] == "code_set" and body["code_set"]["active_values"] == 0
