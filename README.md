@@ -1,5 +1,7 @@
 # ISO 20022 Navigator MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-kreativemanish-iso20022-navigator-mcp-5d7cb275/badge.svg)](https://www.tensorblock.co/mcp/servers/github-kreativemanish-iso20022-navigator-mcp-5d7cb275)
+
 [![smithery badge](https://smithery.ai/badge/kreativemanish/iso20022-navigator)](https://smithery.ai/servers/kreativemanish/iso20022-navigator)
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants grounded answers
